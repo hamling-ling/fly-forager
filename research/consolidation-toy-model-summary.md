@@ -97,7 +97,7 @@ $ \tau_D = 40 $ 秒（「2分休止で完全回復」から）、$ U = 0.0291 $
 シナプスが自分に貼る宛先ラベル。それ自体は伝達を変えず、資格の残り時間だけを表す。
 
 $$
-\frac{dT}{dt} = k_T\, A(t)\,(1 - T) - \frac{T}{\tau_T}, \qquad \tau_T \approx 1\text{〜}3\ \mathrm{h}
+\frac{dT}{dt} = k_T\, A(t)\,(1 - T) - \frac{T}{\tau_T}, \qquad \tau_T \approx 1\text{-}3\ \mathrm{h}
 $$
 
 $ A(t) $ は局所 Ca$^{2+}$ が設定閾値を越えている間 1。根拠は Frey & Morris の
@@ -115,21 +115,21 @@ $ \sigma = +1 $（強める）／$ -1 $（弱める）のシナプスごとの�
 ### 3.4 $ S $：固定化成分
 
 $$
-\frac{dS}{dt} = k_8\, \sigma\, T\, [\mathrm{Protein}]\,(\text{飽和項}) - d_9 S,
-\qquad d_9 \text{ は日単位でほぼ } 0
+\frac{dS}{dt} = k_8\, \sigma\, T\, [\mathrm{Protein}]\,\varphi(S) - d_9 S
 $$
 
-増強側の飽和は $ (1 - S/S_{\max}) $ 型の上限、弱化側は $ S \to -1 $ が自然な床で、
+$ \varphi(S) $ は飽和項、$ d_9 $ は日単位でほぼ 0。増強側の飽和は
+$ (1 - S/S_{\max}) $ 型の上限、弱化側は $ S \to -1 $ が自然な床で、
 そこで重みは 0 になる（シナプスが黙る。アメフラシ長期慣れでのシナプス消失に対応）。
 
 ### 3.5 実効結合
 
 $$
-w_{\mathrm{eff}}(t) = w_0 \cdot D(t) \cdot \bigl(1 + S(t)\bigr),
-\qquad w_0 = \text{シナプス数} \times \text{全体スケール}
+w_{\mathrm{eff}}(t) = w_0 \cdot D(t) \cdot \bigl(1 + S(t)\bigr)
 $$
 
-$ (1 + S) = (N_0 + \Delta N)/N_0 $ と読める。重みは負にならないので、興奮性／
+$ w_0 $ はシナプス数 × 全体スケール。$ (1 + S) = (N_0 + \Delta N)/N_0 $ と読める。
+重みは負にならないので、興奮性／
 抑制性の符号は絶対に反転しない。構造変化で変わるのは本数であって伝達物質ではない、
 という実物の制約と一致する。
 
