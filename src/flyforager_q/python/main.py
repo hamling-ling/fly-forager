@@ -53,7 +53,7 @@ from config import (
 from food import arrived, at_mouth, food_fill_lr, red_eyes
 from occupancy import Counts
 from plant import Plant, pn_outputs
-from pulse import wheel_pulses
+from sts3032 import wheel_steps as wheel_pulses
 
 # Satiety level for the LED gauge in the fixed states: the anchors
 # the auto-mode interpolation passes through.

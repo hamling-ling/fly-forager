@@ -181,14 +181,18 @@ def test_plant_loom_escape_not_gated():
     assert step.mode == "back"
 
 
-def test_pulse_conversion():
-    import pulse
+def test_sts3032_conversion():
+    import sts3032
 
-    assert pulse.wheel_pulses(0.05, 0.05) == (40, 40)
-    assert pulse.motion_pulse(5) == 0  # below the forward start
-    assert pulse.motion_pulse(13) == 13
-    assert pulse.motion_pulse(-1) == -37  # reverse dead-band shift
-    assert pulse.motion_pulse(0) == 0
+    # 0.05 m/s = 1086 steps/s, the bench-verified no-deadband point
+    assert sts3032.wheel_steps(0.05, 0.05) == (1086, 1086)
+    assert sts3032.wheel_steps(0.0, 0.0) == (0, 0)
+    # forward and reverse use the same law (no dead-band shift)
+    assert sts3032.wheel_steps(-0.05, -0.05) == (-1086, -1086)
+    # (v_left, v_right) comes back in setMotorSpeed order (right, left)
+    assert sts3032.wheel_steps(0.05, 0.10) == (2173, 1086)
+    # clamped at the +-7000 margin under the 111 RPM no-load speed
+    assert sts3032.wheel_steps(1.0, 1.0) == (7000, 7000)
 
 
 def test_satiety_dynamics():

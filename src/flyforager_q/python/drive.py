@@ -1,11 +1,11 @@
-"""Send wheel pulses to the sketch: setMotorSpeed(right, left).
+"""Send wheel speeds to the sketch: setMotorSpeed(right, left).
 
-Pulses are -255..255, positive forward. The sketch holds the last
-command until the next one arrives and stops the wheels after 3 s
-without one (watchdog). fly-car's hinge calibration is not applied
-here in v1; the behaviour layer uses pulses well above the servos'
-start threshold. A Bridge failure is reported once per distinct
-message, like proboscis.
+Speeds are STS3032 steps per second (see sts3032.py), clamped to
++-7000, positive forward; the servo's own speed closed loop holds
+them, so there is no hinge correction and no deadband table here.
+The sketch holds the last command until the next one arrives and
+stops the wheels after 3 s without one (watchdog). A Bridge failure
+is reported once per distinct message, like proboscis.
 """
 
 from __future__ import annotations
@@ -14,13 +14,15 @@ import time
 
 from arduino.app_utils import Bridge
 
+from sts3032 import MAX_STEPS
+
 _error: str | None = None
 
 
 def send(right: int, left: int) -> bool:
     global _error
-    right = max(-255, min(255, int(right)))
-    left = max(-255, min(255, int(left)))
+    right = max(-MAX_STEPS, min(MAX_STEPS, int(right)))
+    left = max(-MAX_STEPS, min(MAX_STEPS, int(left)))
     try:
         Bridge.call("setMotorSpeed", right, left)
     except Exception as exc:
