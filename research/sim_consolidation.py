@@ -188,34 +188,79 @@ print(f"Case iii 対照: 弱い刺激だけの自己捕捉 S_A = {yC0[-1, IDX['S
 print(f"Case iv: タンパク質なし S_A = {yD[-1, IDX['SA']]:+.4f}（Case ii と動きは同一のはず）")
 
 # ---------------- 図 ----------------
-fig, axes = plt.subplots(2, 2, figsize=(11, 7))
+# 構成：各ケースとも、上段に「入力」（刺激スケジュール）の帯、下段に
+# 中間値（破線）と出力（実線）を置く。入力は従来タイトル文でしか
+# 示されていなかったため、同じ時間軸の帯として描くことにした。
+import matplotlib.pyplot as plt
+plt.rcParams["font.family"] = "Noto Sans CJK JP"
 
-ax = axes[0, 0]
+RMAX = 20.0  # 入力帯の高さの基準 [Hz]
+
+def draw_input(ax, sched, div):
+    """入力帯：A 経路（上段・濃灰）と B 経路（下段・薄灰）。
+    帯の高さは刺激レートに比例（RMAX で満杯）。"""
+    bands = {"A": (1.0, "#666666"), "B": (0.0, "#AAAAAA")}
+    prev = 0.0
+    for t_end, rates in sched:
+        for pth, (y0, color) in bands.items():
+            r = rates.get(pth, 0.0)
+            if r > 0:
+                ax.fill_between([prev / div, t_end / div],
+                                y0, y0 + 0.9 * r / RMAX, color=color)
+        prev = t_end
+    ax.set_ylim(0, 2)
+    ax.set_yticks([0.45, 1.45])
+    ax.set_yticklabels(["入力B", "入力A"], fontsize=8)
+    ax.tick_params(axis="x", labelbottom=False)
+    ax.grid(alpha=0.3)
+
+fig = plt.figure(figsize=(11, 8.5))
+gs = fig.add_gridspec(4, 2, height_ratios=[1, 5, 1, 5], hspace=0.55,
+                      wspace=0.22, top=0.93, bottom=0.09, left=0.09, right=0.98)
+
+# --- ケース i ---
+axin = fig.add_subplot(gs[0, 0])
+ax = fig.add_subplot(gs[1, 0], sharex=axin)
+draw_input(axin, schedA, 1.0)
 ax.plot(tA, weff(yA, "A"), label=r"$w_{\mathrm{eff},A}$")
 ax.plot(tA, yA[:, IDX["DA"]], "--", alpha=0.6, label=r"$D_A$")
-ax.set_xlabel("time [s]"); ax.set_title("Case i: single bout 5 Hz x 120 s, then rest")
+ax.set_xlabel("時間 [秒]"); ax.set_title("ケースi：単発の刺激と回復", fontsize=11)
 ax.legend(); ax.grid(alpha=0.3)
 
-ax = axes[0, 1]
+# --- ケース ii ---
+axin = fig.add_subplot(gs[0, 1])
+ax = fig.add_subplot(gs[1, 1], sharex=axin)
+draw_input(axin, schedB, 3600.0)
 ax.plot(tB / 3600, weff(yB, "A"), label=r"$w_{\mathrm{eff},A}$")
 ax.plot(tB / 3600, 1.0 + yB[:, IDX["SA"]], label=r"$1 + S_A$")
 ax.plot(tB / 3600, yB[:, IDX["Prot"]] / max(1e-9, yB[:, IDX["Prot"]].max()),
-        "--", alpha=0.6, label="Protein (normalized)")
-ax.set_xlabel("time [h]"); ax.set_title("Case ii: spaced strong training x10")
+        "--", alpha=0.6, label="Protein（中間値・規格化）")
+ax.set_xlabel("時間 [時間]"); ax.set_title("ケースii：間隔を空けた強い訓練 ×10", fontsize=11)
 ax.legend(); ax.grid(alpha=0.3)
 
-ax = axes[1, 0]
-for pth in PATHS:
-    ax.plot(tC / 3600, yC[:, IDX["S" + pth]], label=f"$S_{{{pth}}}$")
-ax.set_xlabel("time [h]"); ax.set_title("Case iii: weak A, strong B 1 h later (tag capture)")
+# --- ケース iii ---
+axin = fig.add_subplot(gs[2, 0])
+ax = fig.add_subplot(gs[3, 0], sharex=axin)
+draw_input(axin, schedC, 3600.0)
+axin.annotate("A は 3 Hz × 15秒", xy=(0.015, 1.5), xycoords=("axes fraction", "data"),
+              fontsize=8)
+ax.plot(tC / 3600, yC[:, IDX["SA"]], label=r"$S_A$")
+ax.plot(tC / 3600, yC[:, IDX["SB"]], label=r"$S_B$")
+ax.plot(tC / 3600, yC[:, IDX["SC"]], label=r"$S_C$")
+ax.set_xlabel("時間 [時間]")
+ax.set_title("ケースiii：弱い刺激 A、1時間後に強い刺激 B（タグ捕捉）", fontsize=11)
 ax.legend(); ax.grid(alpha=0.3)
 
-ax = axes[1, 1]
-ax.plot(tB / 3600, 1.0 + yB[:, IDX["SA"]], label=r"Case ii: $1 + S_A$")
-ax.plot(tD / 3600, 1.0 + yD[:, IDX["SA"]], label="Case iv: protein blocked")
-ax.set_xlabel("time [h]"); ax.set_title("Case ii vs iv: protein synthesis block")
+# --- ケース iv（入力はケース ii と同じ。タンパク質合成だけを止める） ---
+axin = fig.add_subplot(gs[2, 1])
+ax = fig.add_subplot(gs[3, 1], sharex=axin)
+draw_input(axin, schedB, 3600.0)
+ax.plot(tB / 3600, 1.0 + yB[:, IDX["SA"]], label=r"ケースii：$1 + S_A$")
+ax.plot(tD / 3600, 1.0 + yD[:, IDX["SA"]], label=r"ケースiv：$1 + S_A$")
+ax.set_xlabel("時間 [時間]")
+ax.set_title("ケースiv：タンパク質合成を止める（ケースii との比較）", fontsize=11)
 ax.legend(); ax.grid(alpha=0.3)
 
-fig.tight_layout()
+fig.suptitle("上の帯＝入力（刺激）、破線＝中間値、実線＝出力", fontsize=11)
 fig.savefig("/home/hatch/workspace/next-project-in-silico/sim_consolidation.png", dpi=110)
 print("図を保存: sim_consolidation.png")
