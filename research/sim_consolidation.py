@@ -9,11 +9,11 @@ consolidation-cascade-model.md の式をそのまま実装したもの。
 - D（速い抑圧）/ T（タグ）/ S（固定化）は経路（シナプス）ごと
 - sigma は全経路 -1（慣れ型の固定化）
 
-シナリオ:
-  A: 単発の刺激と回復（短期の慣れだけなら元に戻るか）
-  B: 間隔をあけた強い訓練 x10（固定化するか）
-  C: 弱い訓練（A経路）→ 1時間後に強い訓練（B経路）→ A が便乗するか。C経路は対照
-  D: B と同じだがタンパク質合成を止める（Protein 生成 = 0）
+ケース（経路の名前 A／B／C とは別）:
+  i: 単発の刺激と回復（短期の慣れだけなら元に戻るか）
+  ii: 間隔をあけた強い訓練 x10（固定化するか）
+  iii: 弱い訓練（A経路）→ 1時間後に強い訓練（B経路）→ A が便乗するか。C経路は対照
+  iv: ii と同じだがタンパク質合成を止める（Protein 生成 = 0）
 """
 import numpy as np
 from scipy.integrate import solve_ivp
@@ -176,16 +176,16 @@ tC, yC = results["C"]
 tC0, yC0 = results["C0"]
 tD, yD = results["D"]
 print(f"計算時間: {elapsed:.2f} 秒（CPUのみ）")
-print(f"A: 刺激中の w_eff 最小 = {weff(yA, 'A').min():.3f} / "
+print(f"Case i: 刺激中の w_eff 最小 = {weff(yA, 'A').min():.3f} / "
       f"終了時 w_eff = {weff(yA, 'A')[-1]:.3f} / S_A = {yA[-1, IDX['SA']]:+.4f}")
-print(f"B: Protein ピーク = {yB[:, IDX['Prot']].max():.2f} / "
+print(f"Case ii: Protein ピーク = {yB[:, IDX['Prot']].max():.2f} / "
       f"S_A = {yB[-1, IDX['SA']]:+.3f} / 残る w_eff = {1.0 + yB[-1, IDX['SA']]:.3f}")
-print(f"C: S_A（弱→便乗） = {yC[-1, IDX['SA']]:+.3f} / S_B（強） = {yC[-1, IDX['SB']]:+.3f} / "
+print(f"Case iii: S_A（弱→便乗） = {yC[-1, IDX['SA']]:+.3f} / S_B（強） = {yC[-1, IDX['SB']]:+.3f} / "
       f"S_C（対照） = {yC[-1, IDX['SC']]:+.4f}")
-print(f"C0: 弱い刺激だけの自己捕捉 S_A = {yC0[-1, IDX['SA']]:+.4f} / "
+print(f"Case iii 対照: 弱い刺激だけの自己捕捉 S_A = {yC0[-1, IDX['SA']]:+.4f} / "
       f"純粋な便乗分 = {yC[-1, IDX['SA']] - yC0[-1, IDX['SA']]:+.3f} / "
       f"弱い刺激だけの Protein ピーク = {yC0[:, IDX['Prot']].max():.2f}")
-print(f"D: タンパク質なし S_A = {yD[-1, IDX['SA']]:+.4f}（B と D の動きは同一のはず）")
+print(f"Case iv: タンパク質なし S_A = {yD[-1, IDX['SA']]:+.4f}（Case ii と動きは同一のはず）")
 
 # ---------------- 図 ----------------
 fig, axes = plt.subplots(2, 2, figsize=(11, 7))
@@ -193,7 +193,7 @@ fig, axes = plt.subplots(2, 2, figsize=(11, 7))
 ax = axes[0, 0]
 ax.plot(tA, weff(yA, "A"), label=r"$w_{\mathrm{eff},A}$")
 ax.plot(tA, yA[:, IDX["DA"]], "--", alpha=0.6, label=r"$D_A$")
-ax.set_xlabel("time [s]"); ax.set_title("A: single bout 5 Hz x 120 s, then rest")
+ax.set_xlabel("time [s]"); ax.set_title("Case i: single bout 5 Hz x 120 s, then rest")
 ax.legend(); ax.grid(alpha=0.3)
 
 ax = axes[0, 1]
@@ -201,19 +201,19 @@ ax.plot(tB / 3600, weff(yB, "A"), label=r"$w_{\mathrm{eff},A}$")
 ax.plot(tB / 3600, 1.0 + yB[:, IDX["SA"]], label=r"$1 + S_A$")
 ax.plot(tB / 3600, yB[:, IDX["Prot"]] / max(1e-9, yB[:, IDX["Prot"]].max()),
         "--", alpha=0.6, label="Protein (normalized)")
-ax.set_xlabel("time [h]"); ax.set_title("B: spaced strong training x10")
+ax.set_xlabel("time [h]"); ax.set_title("Case ii: spaced strong training x10")
 ax.legend(); ax.grid(alpha=0.3)
 
 ax = axes[1, 0]
 for pth in PATHS:
     ax.plot(tC / 3600, yC[:, IDX["S" + pth]], label=f"$S_{{{pth}}}$")
-ax.set_xlabel("time [h]"); ax.set_title("C: weak A, strong B 1 h later (tag capture)")
+ax.set_xlabel("time [h]"); ax.set_title("Case iii: weak A, strong B 1 h later (tag capture)")
 ax.legend(); ax.grid(alpha=0.3)
 
 ax = axes[1, 1]
-ax.plot(tB / 3600, 1.0 + yB[:, IDX["SA"]], label=r"B: $1 + S_A$")
-ax.plot(tD / 3600, 1.0 + yD[:, IDX["SA"]], label="D: protein blocked")
-ax.set_xlabel("time [h]"); ax.set_title("B vs D: protein synthesis block")
+ax.plot(tB / 3600, 1.0 + yB[:, IDX["SA"]], label=r"Case ii: $1 + S_A$")
+ax.plot(tD / 3600, 1.0 + yD[:, IDX["SA"]], label="Case iv: protein blocked")
+ax.set_xlabel("time [h]"); ax.set_title("Case ii vs iv: protein synthesis block")
 ax.legend(); ax.grid(alpha=0.3)
 
 fig.tight_layout()
