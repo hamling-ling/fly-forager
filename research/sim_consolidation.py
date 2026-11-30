@@ -191,14 +191,14 @@ print(f"D: タンパク質なし S_A = {yD[-1, IDX['SA']]:+.4f}（B と D の動
 fig, axes = plt.subplots(2, 2, figsize=(11, 7))
 
 ax = axes[0, 0]
-ax.plot(tA, weff(yA, "A"), label="w_eff (A)")
-ax.plot(tA, yA[:, IDX["DA"]], "--", alpha=0.6, label="D (A)")
+ax.plot(tA, weff(yA, "A"), label=r"$w_{\mathrm{eff}}(A)$")
+ax.plot(tA, yA[:, IDX["DA"]], "--", alpha=0.6, label=r"$D_A$")
 ax.set_xlabel("time [s]"); ax.set_title("A: single bout 5 Hz x 120 s, then rest")
 ax.legend(); ax.grid(alpha=0.3)
 
 ax = axes[0, 1]
-ax.plot(tB / 3600, weff(yB, "A"), label="w_eff (A)")
-ax.plot(tB / 3600, 1.0 + yB[:, IDX["SA"]], label="1 + S (A)")
+ax.plot(tB / 3600, weff(yB, "A"), label=r"$w_{\mathrm{eff}}(A)$")
+ax.plot(tB / 3600, 1.0 + yB[:, IDX["SA"]], label=r"$1 + S_A$")
 ax.plot(tB / 3600, yB[:, IDX["Prot"]] / max(1e-9, yB[:, IDX["Prot"]].max()),
         "--", alpha=0.6, label="Protein (normalized)")
 ax.set_xlabel("time [h]"); ax.set_title("B: spaced strong training x10")
@@ -206,12 +206,12 @@ ax.legend(); ax.grid(alpha=0.3)
 
 ax = axes[1, 0]
 for pth in PATHS:
-    ax.plot(tC / 3600, yC[:, IDX["S" + pth]], label=f"S ({pth})")
+    ax.plot(tC / 3600, yC[:, IDX["S" + pth]], label=f"$S_{{{pth}}}$")
 ax.set_xlabel("time [h]"); ax.set_title("C: weak A, strong B 1 h later (tag capture)")
 ax.legend(); ax.grid(alpha=0.3)
 
 ax = axes[1, 1]
-ax.plot(tB / 3600, 1.0 + yB[:, IDX["SA"]], label="B: 1 + S (A)")
+ax.plot(tB / 3600, 1.0 + yB[:, IDX["SA"]], label=r"B: $1 + S_A$")
 ax.plot(tD / 3600, 1.0 + yD[:, IDX["SA"]], label="D: protein blocked")
 ax.set_xlabel("time [h]"); ax.set_title("B vs D: protein synthesis block")
 ax.legend(); ax.grid(alpha=0.3)
