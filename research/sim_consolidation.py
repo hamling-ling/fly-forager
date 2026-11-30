@@ -191,13 +191,13 @@ print(f"D: タンパク質なし S_A = {yD[-1, IDX['SA']]:+.4f}（B と D の動
 fig, axes = plt.subplots(2, 2, figsize=(11, 7))
 
 ax = axes[0, 0]
-ax.plot(tA, weff(yA, "A"), label=r"$w_{\mathrm{eff}}(A)$")
+ax.plot(tA, weff(yA, "A"), label=r"$w_{\mathrm{eff},A}$")
 ax.plot(tA, yA[:, IDX["DA"]], "--", alpha=0.6, label=r"$D_A$")
 ax.set_xlabel("time [s]"); ax.set_title("A: single bout 5 Hz x 120 s, then rest")
 ax.legend(); ax.grid(alpha=0.3)
 
 ax = axes[0, 1]
-ax.plot(tB / 3600, weff(yB, "A"), label=r"$w_{\mathrm{eff}}(A)$")
+ax.plot(tB / 3600, weff(yB, "A"), label=r"$w_{\mathrm{eff},A}$")
 ax.plot(tB / 3600, 1.0 + yB[:, IDX["SA"]], label=r"$1 + S_A$")
 ax.plot(tB / 3600, yB[:, IDX["Prot"]] / max(1e-9, yB[:, IDX["Prot"]].max()),
         "--", alpha=0.6, label="Protein (normalized)")
