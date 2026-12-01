@@ -32,7 +32,7 @@ EAT_THRESHOLD_HZ = 10.0
 # estimate, centred on the threshold -- the same switch shape as
 # fly-car's loom gain in the poster. SIGMA_WIDTH_HZ is its width in
 # Hz: sigma is 0.5 at the threshold and nearly 1 a few widths above.
-SIGMA_WIDTH_HZ = 2.0
+SIGMA_WIDTH_HZ = 0.5
 
 
 def sigma_of(mn9_hz: float) -> float:
