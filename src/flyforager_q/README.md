@@ -47,8 +47,8 @@ fly-car の flycar_q に倣う。
 ## 駆動 — fly-car のモデル＋採餌ゲート
 
 駆動は [fly-car の数理モデル](https://github.com/hamling-ling/fly-car/blob/main/poster/poster.md)
-そのもの（plant.py に flycar.behavior から移植。pulse.py に
-flycar.pulse のデッドバンド変換）。変更は1か所だけで、読み出しの
+そのもの（plant.py に flycar.behavior から移植。sts3032.py に
+flycar.sts3032 の steps/s 変換。デッドバンド補正は無い）。変更は1か所だけで、読み出しの
 接近項（DNa02）に採餌回路のゲート σ が掛かる:
 
 $$

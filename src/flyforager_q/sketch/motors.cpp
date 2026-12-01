@@ -2,55 +2,105 @@
 
 #include <Arduino.h>
 #include <Arduino_RouterBridge.h>
-#include <Servo.h>
 
-static const int RIGHT_MOTOR_PIN = 3;
-static const int LEFT_MOTOR_PIN = 5;
-// 判断は 2 秒周期。そのあいだ、来ているパルスはそのまま出す。
+
+// STS3032 駆動。flycar_q の motors を移植（face 連携だけ外した）。
+// バスは Serial1 (D0/D1) → URT-2 ヘッダ → サーボ。
+// コンソールは Monitor。Serial はコンソールの別名なのでバスに使わない。
+// サーボはモード 1（速度閉ループ）に設定済み。ここでは GOAL_SPEED へ
+// steps/s を書くだけで、ヒンジ補正も不感帯もない（前後同一の指令則）。
+//
+// 左右の ID は実車の取り付けどおり（2026-11-29 確認）：右 = ID 1、左 = ID 2。
+// 符号：2026-11-29 の実走で確定した。前進指令で両輪とも上側が後ろへ動いた
+// （前後まるごと逆）ので、両方の符号を当初の予測から反転させてある。
+// 青の逃避（後退指令）で前へ回ることも、同じ反転で説明が付く。
+static const int ID_RIGHT = 1;
+static const int ID_LEFT = 2;
+static const int SIGN_RIGHT = 1;
+static const int SIGN_LEFT = -1;
+
+static const uint8_t ADDR_TORQUE_ENABLE = 40;
+static const uint8_t ADDR_GOAL_SPEED = 46;
+static const uint8_t INST_WRITE = 0x03;
+static const uint8_t INST_SYNC_WRITE = 0x83;
+static const uint8_t BROADCAST_ID = 0xFE;
+static const int MAX_STEPS = 7000;
+
+// 来ている指令はそのまま出し続ける。
 // Python が止まったときは 3 秒で車輪を止める。
 static const unsigned long WATCHDOG_MS = 3000;
 
-// 左モーターの +/- は逆つなぎ。正の指令は左右とも 1500 µs より長くする。
-static int spanUs(int pulse) {
-    return (int)(pulse / 255.0 * 500.0);
-}
-
-static Servo rightMotor;
-static Servo leftMotor;
 static unsigned long lastCommandMs = 0;
 static int sentRight = 0;
 static int sentLeft = 0;
 static bool moving = false;
 
-static void apply(int rightPulse, int leftPulse) {
-    rightPulse = constrain(rightPulse, -255, 255);
-    leftPulse = constrain(leftPulse, -255, 255);
-    // 右はそのパルスで前進する。左は配線が逆なので、同じ側のパルスで前へ回る。
-    int leftUs = constrain(1500 + spanUs(leftPulse), 1000, 2000);
-    int rightUs = constrain(1500 + spanUs(rightPulse), 1000, 2000);
-    rightMotor.writeMicroseconds(rightUs);
-    leftMotor.writeMicroseconds(leftUs);
-    if (rightPulse == sentRight && leftPulse == sentLeft) {
-        return;
+static void sendPacket(const uint8_t *params, int paramLen, uint8_t id,
+                       uint8_t inst) {
+    // FF FF ID LEN INST PARAMS... CHK。LEN = params + 2。
+    uint8_t len = (uint8_t)(paramLen + 2);
+    unsigned int sum = id + len + inst;
+    Serial1.write(0xFF);
+    Serial1.write(0xFF);
+    Serial1.write(id);
+    Serial1.write(len);
+    Serial1.write(inst);
+    for (int i = 0; i < paramLen; i++) {
+        Serial1.write(params[i]);
+        sum += params[i];
     }
-    sentRight = rightPulse;
-    sentLeft = leftPulse;
-    Monitor.print("setMotorSpeed L:");
-    Monitor.print(leftPulse);
-    Monitor.print(" R:");
-    Monitor.println(rightPulse);
+    Serial1.write((uint8_t)(~sum));
+    Serial1.flush();
 }
 
-int setMotorSpeed(int rightPulse, int leftPulse) {
-    apply(rightPulse, leftPulse);
+static uint16_t encodeSpeed(int steps) {
+    // 符号-絶対値: bit15 が符号、残りが大きさ。
+    if (steps < 0) {
+        return (uint16_t)(0x8000 | (-steps));
+    }
+    return (uint16_t)steps;
+}
+
+static void apply(int rightSteps, int leftSteps) {
+    rightSteps = constrain(rightSteps, -MAX_STEPS, MAX_STEPS);
+    leftSteps = constrain(leftSteps, -MAX_STEPS, MAX_STEPS);
+    uint16_t r = encodeSpeed(rightSteps * SIGN_RIGHT);
+    uint16_t l = encodeSpeed(leftSteps * SIGN_LEFT);
+    // SYNC WRITE: GOAL_SPEED (46) へ 2 バイトずつ、ID_RIGHT と ID_LEFT へ。
+    uint8_t params[8];
+    params[0] = ADDR_GOAL_SPEED;
+    params[1] = 2;
+    params[2] = ID_RIGHT;
+    params[3] = (uint8_t)(r & 0xFF);
+    params[4] = (uint8_t)(r >> 8);
+    params[5] = ID_LEFT;
+    params[6] = (uint8_t)(l & 0xFF);
+    params[7] = (uint8_t)(l >> 8);
+    sendPacket(params, 8, BROADCAST_ID, INST_SYNC_WRITE);
+    if (rightSteps == sentRight && leftSteps == sentLeft) {
+        return;
+    }
+    sentRight = rightSteps;
+    sentLeft = leftSteps;
+    Monitor.print("setMotorSpeed L:");
+    Monitor.print(leftSteps);
+    Monitor.print(" R:");
+    Monitor.println(rightSteps);
+}
+
+int setMotorSpeed(int rightSteps, int leftSteps) {
+    apply(rightSteps, leftSteps);
     lastCommandMs = millis();
-    moving = !(rightPulse == 0 && leftPulse == 0);
+    moving = !(rightSteps == 0 && leftSteps == 0);
     return 0;
 }
 
 void motorsSetup() {
-    rightMotor.attach(RIGHT_MOTOR_PIN);
-    leftMotor.attach(LEFT_MOTOR_PIN);
+    Serial1.begin(1000000);
+    delay(100);
+    // トルク有効化はブロードキャスト WRITE で両台まとめて。
+    uint8_t params[2] = {ADDR_TORQUE_ENABLE, 1};
+    sendPacket(params, 2, BROADCAST_ID, INST_WRITE);
     apply(0, 0);
     lastCommandMs = millis();
     moving = false;

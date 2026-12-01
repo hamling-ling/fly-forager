@@ -154,7 +154,7 @@ class Satiety:
 
 
 # Drive: fly-car's model lives in plant.py (equations and constants
-# ported from flycar.behavior) and pulse.py (flycar.pulse). The one
+# ported from flycar.behavior) and sts3032.py (flycar.sts3032). The one
 # addition is the feeding gate sigma on the approach term, which
 # follows the current MN9 estimate in main.py. Wheel commands are
 # re-sent every LOOP_S; the sketch's 3 s watchdog stops the wheels
