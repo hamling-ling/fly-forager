@@ -107,6 +107,22 @@ def test_plant_gate():
     assert step.v_left == 0.0 and step.v_right == 0.0
 
 
+def test_steering_damping():
+    import plant
+
+    # the shaping keeps the mean and halves the difference
+    l, r = plant.scale_steering(0.0, 0.20)
+    assert abs(l - 0.05) < 1e-9 and abs(r - 0.15) < 1e-9  # 1:3 arc
+    l, r = plant.scale_steering(0.10, 0.10)
+    assert l == 0.10 and r == 0.10  # symmetric pair untouched
+    # one-sided red through the Plant: an arc, not a pivot
+    p = plant.Plant()
+    step = p.steps(0.0, 0.10, n=1500, place=1.0)
+    assert step.v_left > 0.0 and step.v_right > 0.0
+    # crossed readout: right red drives the left wheel, ~3:1 arc
+    assert step.v_left > 2.0 * step.v_right
+
+
 def test_pn_outputs_shared_input():
     import plant
 
@@ -182,18 +198,14 @@ def test_plant_loom_escape_not_gated():
     assert step.mode == "back"
 
 
-def test_sts3032_conversion():
-    import sts3032
+def test_pulse_conversion():
+    import pulse
 
-    # 0.05 m/s = 1086 steps/s, the bench-verified no-deadband point
-    assert sts3032.wheel_steps(0.05, 0.05) == (1086, 1086)
-    assert sts3032.wheel_steps(0.0, 0.0) == (0, 0)
-    # forward and reverse use the same law (no dead-band shift)
-    assert sts3032.wheel_steps(-0.05, -0.05) == (-1086, -1086)
-    # (v_left, v_right) comes back in setMotorSpeed order (right, left)
-    assert sts3032.wheel_steps(0.05, 0.10) == (2173, 1086)
-    # clamped at the +-7000 margin under the 111 RPM no-load speed
-    assert sts3032.wheel_steps(1.0, 1.0) == (7000, 7000)
+    assert pulse.wheel_pulses(0.05, 0.05) == (40, 40)
+    assert pulse.motion_pulse(5) == 0  # below the forward start
+    assert pulse.motion_pulse(13) == 13
+    assert pulse.motion_pulse(-1) == -37  # reverse dead-band shift
+    assert pulse.motion_pulse(0) == 0
 
 
 def test_satiety_dynamics():

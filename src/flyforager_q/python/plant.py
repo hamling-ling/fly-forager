@@ -41,6 +41,7 @@ BETA = 0.45
 KAPPA = 1.5
 OMEGA_SAFE = 6.75
 FORWARD_PER_HZ = 0.00135
+STEER_GAIN = 0.5
 TAU_V = 0.10
 CATCH_UP_S = 0.70
 HOLD_STEPS = 20
@@ -117,6 +118,21 @@ def wheel_speeds(
     speed = 0.5 * (v_left + v_right)
     omega = (v_right - v_left) / TRACK
     return speed, omega, v_left, v_right
+
+
+def scale_steering(v_left: float, v_right: float) -> tuple[float, float]:
+    """Scale the pair's difference around its mean by ``STEER_GAIN``.
+
+    The mean speed stays, so the forward drive is the raw readout's.
+    Only the turning part shrinks. A gain of 1 returns the pair as it
+    stands. Applied to the approach pair only, as in fly-car: the
+    escape pair keeps its full differential.
+    """
+    left = float(v_left)
+    right = float(v_right)
+    mean = 0.5 * (left + right)
+    half = 0.5 * (right - left) * STEER_GAIN
+    return mean - half, mean + half
 
 
 def limit_rotation(v_left: float, v_right: float) -> tuple[float, float]:
@@ -238,13 +254,15 @@ class Plant:
             self.wheel_right = 0.0
             v_left, v_right = 0.0, 0.0
         else:
-            _s, _o, target_left, target_right = wheel_speeds(
-                self.dna_l.rate,
-                self.dna_r.rate,
-                self.gf_l.rate,
-                self.gf_r.rate,
-                self.sigma,
+            _s, _o, app_left, app_right = wheel_speeds(
+                self.dna_l.rate, self.dna_r.rate, 0.0, 0.0, self.sigma
             )
+            _s, _o, esc_left, esc_right = wheel_speeds(
+                0.0, 0.0, self.gf_l.rate, self.gf_r.rate, self.sigma
+            )
+            app_left, app_right = scale_steering(app_left, app_right)
+            target_left = app_left + esc_left
+            target_right = app_right + esc_right
             follow = DT / TAU_V
             self.wheel_left += follow * (-self.wheel_left + target_left)
             self.wheel_right += follow * (-self.wheel_right + target_right)
