@@ -8,7 +8,13 @@ the mapping -- nominal rate to MN9 -- is the measured part.
 
 from __future__ import annotations
 
-from config import ARRIVE_FILL, FOOD_HSV, FILL_FULL, NOMINAL_MAX, ROI_FRACTION
+from config import (
+    ARRIVE_FILL,
+    FOOD_HSV,
+    FILL_FULL,
+    NOMINAL_MAX,
+    ROI_FRACTION,
+)
 
 
 def fill_to_rate(fill: float) -> float:
@@ -39,15 +45,49 @@ def arrived(fill: float) -> bool:
     return fill >= ARRIVE_FILL
 
 
+def _centre_roi(frame, roi_fraction: float = ROI_FRACTION):
+    """The frame's centre ROI (the region fill is measured over)."""
+    height, width = frame.shape[:2]
+    rh, rw = int(height * roi_fraction), int(width * roi_fraction)
+    y0, x0 = (height - rh) // 2, (width - rw) // 2
+    return frame[y0:y0 + rh, x0:x0 + rw]
+
+
+def roi_hsv(frame) -> tuple[float, float, float]:
+    """(H, S, V) summary of the centre ROI, for diagnosing mask misses.
+
+    S and V are plain means over the ROI. H is the circular mean over
+    the pixels that pass the mask's S/V floors (the candidate food
+    pixels), or -1 when there are none. Read against FOOD_HSV: an S
+    under the floor means the colour is washed out, an H outside the
+    red bands means the hue has shifted, a low V means too dark.
+    """
+    import cv2
+    import numpy as np
+
+    hsv = cv2.cvtColor(_centre_roi(frame), cv2.COLOR_BGR2HSV)
+    h = hsv[..., 0].astype(np.float64)
+    s_ = hsv[..., 1].astype(np.float64)
+    v = hsv[..., 2].astype(np.float64)
+    s_floor = min(band[2] for band in FOOD_HSV)
+    v_floor = min(band[4] for band in FOOD_HSV)
+    cand = (s_ >= s_floor) & (v >= v_floor)
+    if cand.any():
+        ang = np.deg2rad(h[cand] * 2.0)  # OpenCV hue is degrees / 2
+        h_mean = float(
+            np.rad2deg(np.arctan2(np.sin(ang).mean(), np.cos(ang).mean())) % 360.0
+        ) / 2.0
+    else:
+        h_mean = -1.0
+    return h_mean, float(s_.mean()), float(v.mean())
+
+
 def _food_mask(frame, roi_fraction: float = ROI_FRACTION):
     """Binary mask of the food colour in the frame's centre ROI."""
     import cv2
     import numpy as np
 
-    height, width = frame.shape[:2]
-    rh, rw = int(height * roi_fraction), int(width * roi_fraction)
-    y0, x0 = (height - rh) // 2, (width - rw) // 2
-    roi = frame[y0:y0 + rh, x0:x0 + rw]
+    roi = _centre_roi(frame, roi_fraction)
     hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
     mask = np.zeros(hsv.shape[:2], dtype=np.uint8)
     for h_lo, h_hi, s_lo, s_hi, v_lo, v_hi in FOOD_HSV:

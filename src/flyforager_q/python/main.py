@@ -50,7 +50,7 @@ from config import (
     read_state,
     sigma_of,
 )
-from food import arrived, at_mouth, food_fill_lr, red_eyes
+from food import arrived, at_mouth, food_fill_lr, red_eyes, roi_hsv
 from occupancy import Counts
 from plant import Plant, pn_outputs
 from sts3032 import wheel_steps as wheel_pulses
@@ -210,8 +210,10 @@ def loop() -> None:
                 last_log = began
                 seen = ""
                 if eye is not None:
+                    hsv_h, hsv_s, hsv_v = roi_hsv(frame)
                     seen = (
                         f"fill {fill:.3f}  eye {red_l:.2f}/{red_r:.2f}  "
+                        f"hsv {hsv_h:.0f}/{hsv_s:.0f}/{hsv_v:.0f}  "
                         f"place {place:+.2f}  "
                         f"blue {blue_l:.2f}/{blue_r:.2f}  "
                         f"loom {loom[0]:.2f}/{loom[1]:.2f}  "

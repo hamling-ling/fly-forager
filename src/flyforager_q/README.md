@@ -271,7 +271,8 @@ LED マトリクス（8行×13列、単色）と RGB ランプ：
   その目盛り位置を出す（hungry = 空、base = 半分、satiated = 全点灯）
 
 ログは1秒ごとに状態行を1行出す。主な欄は、状態ラベルと現在の
-パラメータ（k_p、g_gaba）、目の測定（fill、eye、place）、青の測定
+パラメータ（k_p、g_gaba）、目の測定（fill、eye、place、hsv = 中央
+ROI の色相・彩度・明度。赤マスクの外れ方の診断用）、青の測定
 （blue、loom、td = 膨張率）、公称レート nominal、カーネルの MN9
 推定値と直近の試行カウント、EAT／refuse、車輪の指令（move、R/L、
 dna、sigma）。ログの取り方そのものは「ログの取り方」の章。
