@@ -138,17 +138,17 @@ def test_pn_outputs_shared_input():
 def test_at_mouth():
     import food
 
-    assert food.at_mouth(0.33)
+    assert food.at_mouth(config.FILL_FULL + 0.1)
     assert food.at_mouth(config.FILL_FULL)
-    assert not food.at_mouth(0.05)
+    assert not food.at_mouth(config.FILL_FULL - 0.01)
 
 
 def test_arrived():
     import food
 
-    assert food.arrived(0.77)
+    assert food.arrived(config.ARRIVE_FILL + 0.1)
     assert food.arrived(config.ARRIVE_FILL)
-    assert not food.arrived(0.33)
+    assert not food.arrived(config.ARRIVE_FILL - 0.01)
 
 
 def _import_with_cv2_stub(name):
