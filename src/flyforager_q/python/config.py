@@ -75,12 +75,16 @@ FILL_FULL = 0.10
 ARRIVE_FILL = 0.20
 ROI_FRACTION = 0.6
 
-# Food colour in OpenCV HSV (H 0-179). Default is red, in two bands
-# because red wraps around hue 0. Saturation/value floors keep dim
-# background out.
+# Food colour in OpenCV HSV (H 0-179), mirroring fly-car's fitted
+# red (color_thresholds.json, fit 2026-11-15 on this camera): the
+# wrap band starts at 322 degrees = hue 161, with saturation >= 100
+# and value >= 120, and the low band is empty. On this camera the
+# sheet's red lives in that magenta-leaning band (measured
+# 2026-12-01: H 161-167, S ~160, V ~205); the hand-set 170 floor
+# used before missed it, which is why the robot barely approached
+# while fly-car, seeing the same sheet, drove straight at it.
 FOOD_HSV = (
-    (0, 10, 90, 255, 60, 255),
-    (170, 179, 90, 255, 60, 255),
+    (161, 179, 100, 255, 120, 255),
 )
 
 # Frames to drop before the first decision. Exposure is still climbing.
