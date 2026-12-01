@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop flyforager_q on the Uno Q, copy this tree, and start it again.
+# Stop every app running on the Uno Q, copy this tree, and start flyforager_q.
 #
 # Adapted from fly-car's deploy_flycar_q.sh. The app is self-contained
 # under src/flyforager_q (Python, sketch, and the C++ kernel with its
@@ -83,8 +83,16 @@ if [[ ! "$sketch_hash" =~ ^[0-9a-f]{64}$ ]]; then
   exit 1
 fi
 
-echo "stop ${host}:~/${remote}"
-"${ssh[@]}" "$host" "arduino-app-cli app stop ~/${remote}" || true
+echo "stop any running app on ${host}"
+"${ssh[@]}" "$host" '
+  for app in "$HOME"/ArduinoApps/*/; do
+    [ -d "$app" ] || continue
+    app=${app%/}
+    echo "stop ${app}"
+    arduino-app-cli app stop "${app}" || true
+  done
+  docker ps -aq --filter label=cc.arduino.app.path | xargs -r docker rm -f || true
+' || true
 
 echo "copy src/flyforager_q"
 tar -C "$root/src/flyforager_q" \
