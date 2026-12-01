@@ -105,7 +105,7 @@ STATE_FILE = Path(__file__).resolve().parents[1] / "state.txt"
 # HUNGER_RETURN_S seconds.
 EATS_TO_FULL = 6
 EAT_STEP_S = 2.0
-HUNGER_RETURN_S = 30.0
+HUNGER_RETURN_S = 90.0
 
 
 def read_state(path: Path = STATE_FILE) -> str:
