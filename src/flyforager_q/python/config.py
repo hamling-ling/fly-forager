@@ -64,13 +64,15 @@ MANUAL_RATE: float | None = None
 # Food sensing (v1 proxy, not a measured mapping): the nominal input
 # rate is NOMINAL_MAX at FILL_FULL coverage of the frame's centre.
 NOMINAL_MAX = 150.0
-FILL_FULL = 0.25
+FILL_FULL = 0.10
 # Arrival at the food, feeding layer's scale: centre coverage this
-# high means the sheet is at the mouth, so approach stops (it eats
-# in place). fly-car's safety stop (both eyes at 0.75) stays as the
-# outer guard; with the 90-degree camera a hand-held sheet rarely
-# covers the frame corners enough to reach it (eyes sit near 0.5).
-ARRIVE_FILL = 0.60
+# high stops the approach (it eats in place). The bar sits at a
+# moderate distance on purpose: held right up to the lens, the
+# frame-filling red shifts hue out of the mask on this camera
+# (measured 2026-12-01: the sheet reads H 161-167 against the band's
+# 170 floor), so eating is judged where the colour still reads.
+# fly-car's safety stop (both eyes at 0.75) stays as the outer guard.
+ARRIVE_FILL = 0.20
 ROI_FRACTION = 0.6
 
 # Food colour in OpenCV HSV (H 0-179). Default is red, in two bands
@@ -78,7 +80,7 @@ ROI_FRACTION = 0.6
 # background out.
 FOOD_HSV = (
     (0, 10, 90, 255, 60, 255),
-    (158, 179, 90, 255, 60, 255),
+    (170, 179, 90, 255, 60, 255),
 )
 
 # Frames to drop before the first decision. Exposure is still climbing.
