@@ -86,12 +86,13 @@ def test_plant_gate():
     assert abs(i_l - 1.4667) < 0.01 and abs(i_r - 1.4667) < 0.01
     # the gate zeroes the approach term and nothing else
     s, o, v_l, v_r = plant.wheel_speeds(100.0, 100.0, 0.0, 0.0, sigma=1.0)
-    assert abs(v_l - 0.03) < 1e-9 and abs(v_r - 0.03) < 1e-9
+    v_full = 100.0 * plant.FORWARD_PER_HZ
+    assert abs(v_l - v_full) < 1e-9 and abs(v_r - v_full) < 1e-9
     s, o, v_l, v_r = plant.wheel_speeds(100.0, 100.0, 0.0, 0.0, sigma=0.0)
     assert v_l == 0.0 and v_r == 0.0
     # escape is not gated: DNp01 still reverses at sigma 0
     s, o, v_l, v_r = plant.wheel_speeds(0.0, 0.0, 100.0, 100.0, sigma=0.0)
-    assert abs(v_l + 0.03) < 1e-9 and abs(v_r + 0.03) < 1e-9
+    assert abs(v_l + v_full) < 1e-9 and abs(v_r + v_full) < 1e-9
     # a held red frame drives forward with the gate open, not closed
     p = plant.Plant()
     step = p.steps(0.10, 0.10, n=1500)
