@@ -78,7 +78,7 @@ ROI_FRACTION = 0.6
 # background out.
 FOOD_HSV = (
     (0, 10, 90, 255, 60, 255),
-    (170, 179, 90, 255, 60, 255),
+    (158, 179, 90, 255, 60, 255),
 )
 
 # Frames to drop before the first decision. Exposure is still climbing.
